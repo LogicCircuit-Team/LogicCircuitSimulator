@@ -263,6 +263,9 @@ public partial class CanvasBoard
     [JSInvokable]
     public async Task OnWireSelectedAsync(int wireIndex)
     {
+        if (EnableResponsiveRouting && _isSyncing)
+            return;
+
         GetPresentationScene();
         if (wireIndex >= 0 && wireIndex < _presentationRoutes.Count)
         {
@@ -363,6 +366,9 @@ public partial class CanvasBoard
     [JSInvokable]
     public async Task OnRightClickWireAsync(int wireIndex)
     {
+        if (EnableResponsiveRouting && _isSyncing)
+            return;
+
         GetPresentationScene();
         if (wireIndex >= 0 && wireIndex < _presentationRoutes.Count)
         {

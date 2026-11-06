@@ -202,6 +202,7 @@
     public async ValueTask DisposeAsync()
     {
         _engineInitialized = false;
+        _routingCancellation?.Cancel();
         if (_engineModule != null)
         {
             try
@@ -241,6 +242,12 @@
 
     private async Task RequestDrawAsync()
     {
+        if (EnableResponsiveRouting)
+        {
+            await RequestResponsiveDrawAsync();
+            return;
+        }
+
         if (Manager == null)
             return;
 
@@ -275,6 +282,12 @@
 
     private async Task RequestSignalSyncAsync()
     {
+        if (EnableResponsiveRouting && _isSyncing)
+        {
+            _syncPending = true;
+            return;
+        }
+
         if (Manager == null)
             return;
 

@@ -270,6 +270,7 @@ namespace LogicCore.Analysis
 
             ValidateNoCycles(temporaryManager);
             temporaryManager.Simulate();
+            ImportedCircuitLayout.Arrange(temporaryManager);
 
             return temporaryManager;
         }
