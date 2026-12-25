@@ -1033,6 +1033,18 @@ class CircuitCanvasEngine {
         ctx.lineWidth = 2;
 
         switch (type) {
+            case "CONST0":
+            case "CONST1": {
+                const radius = Math.min(18, h * 0.34);
+                ctx.beginPath();
+                ctx.arc((x0 + gate.x + CONSTANTS.BODY_RIGHT) / 2, mid, radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = stroke;
+                ctx.font = "bold 13px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText(type === "CONST1" ? "1" : "0", (x0 + gate.x + CONSTANTS.BODY_RIGHT) / 2, mid + 4);
+                break;
+            }
             case "AND":
             case "NAND": {
                 const r = h / 2;

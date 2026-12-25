@@ -1,5 +1,9 @@
 # canvs2 + hdl
 
+The current canvs2-hdl baseline now includes Karnaugh-map analysis for circuits with one to four switches and a switchable SOP/POS map view. It compares minimum SOP, factored/primitive-gate/parity, and minimum POS circuit candidates, including mixed per-output strategies for up to six outputs, using logic-gate counts that exclude switches and lamps. Shared intermediate gates are reused across output expressions, each candidate is checked against every input row, and the original circuit is retained when no generated candidate is smaller. Constant outputs are represented by serializable constant-source gates. XNOR is available in the component library and supported in circuit JSON, HDL export, and HDL import.
+
+## Historical routing-change notes
+
 هذه النسخة مبنية على آخر ملف أرسلته: `LogicCircuitSimulator-canvas-0.2.zip`.
 هي نسخة مستقلة لإصلاح بطء رسم الدوائر الكبيرة بعد استيراد HDL.
 

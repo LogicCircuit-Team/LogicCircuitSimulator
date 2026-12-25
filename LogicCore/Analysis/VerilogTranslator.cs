@@ -198,6 +198,21 @@ namespace LogicCore.Analysis
                             throw new InvalidOperationException("XOR gate requires exactly 2 inputs.");
                         expression = inputSignals[0] + " ^ " + inputSignals[1];
                         break;
+                    case "XNOR":
+                        if (inputSignals.Count != 2)
+                            throw new InvalidOperationException("XNOR gate requires exactly 2 inputs.");
+                        expression = "~(" + inputSignals[0] + " ^ " + inputSignals[1] + ")";
+                        break;
+                    case "CONST1":
+                        if (inputSignals.Count != 0)
+                            throw new InvalidOperationException("High constant source cannot have inputs.");
+                        expression = "1'b1";
+                        break;
+                    case "CONST0":
+                        if (inputSignals.Count != 0)
+                            throw new InvalidOperationException("Low constant source cannot have inputs.");
+                        expression = "1'b0";
+                        break;
                     default:
                         throw new InvalidOperationException("Gate type " + gateItem.GateType + " is not supported.");
                 }

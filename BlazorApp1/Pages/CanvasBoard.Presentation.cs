@@ -181,6 +181,8 @@ public partial class CanvasBoard
             label = gate.Id[6..];
         else if (gate is Lamp && gate.Id.StartsWith("output_", StringComparison.Ordinal))
             label = gate.Id[7..];
+        else if (gate is ConstantGate constantGate)
+            label = constantGate.Value ? "HIGH" : "LOW";
 
         if (label.Length > 18)
             label = label[..15] + "...";
