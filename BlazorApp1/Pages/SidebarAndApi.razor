@@ -87,6 +87,16 @@
             </svg>
             <span>XOR</span>
         </button>
+
+        <button type="button" disabled="@isBusy" class="component gate-tool" @onclick="AddXnorAsync">
+            <svg class="gate-symbol" viewBox="0 0 80 48" aria-hidden="true">
+                <path d="M0 16 H17 M0 32 H17 M61 24 H78" />
+                <path d="M6 8 Q19 24 6 40" />
+                <path d="M12 8 Q25 24 12 40 Q34 40 54 24 Q34 8 12 8 Z" />
+                <circle cx="58" cy="24" r="4" />
+            </svg>
+            <span>XNOR</span>
+        </button>
     </div>
 </details>
 <details open class="tool-section files-section">
@@ -228,6 +238,7 @@
     private Task AddLampAsync() => AddGateAsync(new Lamp());
     private Task AddSwitchAsync() => AddGateAsync(new Switch());
     private Task AddXorAsync() => AddGateAsync(new XORGate());
+    private Task AddXnorAsync() => AddGateAsync(new XNORGate());
 
     private async Task ClearBoardAsync()
     {

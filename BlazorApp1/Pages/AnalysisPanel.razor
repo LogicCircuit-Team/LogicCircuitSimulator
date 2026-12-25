@@ -1,5 +1,7 @@
 @using LogicCore.Management
 @using LogicCore.Analysis
+@using LogicCore.Gates
+@using LogicCore.Serialization
 @using BlazorApp1.Services
 @using System.Net.Http
 @using Microsoft.AspNetCore.Components.Forms
@@ -13,6 +15,11 @@
     <button type="button" class="analysis-tool analysis-tool-primary" data-truth-table aria-haspopup="dialog" aria-controls="truth-table-dialog">
         <span class="analysis-tool-icon"><i class="bi bi-table" aria-hidden="true"></i></span>
         <span class="analysis-tool-copy"><strong>Truth Table</strong><small>Explore every input combination</small></span>
+        <i class="bi bi-arrows-fullscreen analysis-tool-arrow" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="analysis-tool" data-analysis-dialog="karnaugh-map-dialog" aria-haspopup="dialog" aria-controls="karnaugh-map-dialog">
+        <span class="analysis-tool-icon"><i class="bi bi-grid" aria-hidden="true"></i></span>
+        <span class="analysis-tool-copy"><strong>Karnaugh Map</strong><small>Compare equivalent circuit strategies</small></span>
         <i class="bi bi-arrows-fullscreen analysis-tool-arrow" aria-hidden="true"></i>
     </button>
     <button type="button" class="analysis-tool" data-analysis-dialog="export-hdl-dialog" aria-haspopup="dialog" aria-controls="export-hdl-dialog">
@@ -113,6 +120,154 @@
         </div>
         <footer class="modal-footer">
             <span class="dialog-footer-note"><span class="signal-zero">0</span> LOW <span class="signal-one">1</span> HIGH</span>
+            <button type="button" class="btn btn-outline-secondary" data-dialog-close>Back to circuit</button>
+        </footer>
+    </div>
+</dialog>
+
+<dialog id="karnaugh-map-dialog" class="analysis-dialog karnaugh-dialog" aria-labelledby="karnaugh-map-dialog-title" aria-describedby="karnaugh-map-dialog-description">
+    <div class="modal-content">
+        <header class="modal-header">
+            <span class="dialog-title-icon"><i class="bi bi-grid" aria-hidden="true"></i></span>
+            <div class="dialog-heading">
+                <h2 id="karnaugh-map-dialog-title" class="modal-title">Karnaugh Map</h2>
+                <p id="karnaugh-map-dialog-description">View minimized SOP or POS maps and compare equivalent circuit implementations.</p>
+            </div>
+            <button type="button" class="btn dialog-expand" data-dialog-expand aria-label="Expand window" aria-pressed="false" title="Expand window"><i class="bi bi-arrows-fullscreen" aria-hidden="true"></i></button>
+            <button type="button" class="btn-close" data-dialog-close aria-label="Close Karnaugh Map" title="Close Karnaugh Map"></button>
+        </header>
+
+        <div class="modal-body">
+            <p class="small text-muted">Supports 1–4 switches. Choose SOP to group 1s or POS to group 0s. Circuit comparison checks equivalent implementations by logic-component count.</p>
+            <button type="button" class="btn btn-primary mb-3" @onclick="GenerateKarnaughMaps">Generate maps</button>
+
+            @if (!string.IsNullOrWhiteSpace(karnaughError))
+            {
+                <div class="alert alert-danger py-2 text-break" role="alert">@karnaughError</div>
+            }
+
+            @if (karnaughMaps.Count > 0)
+            {
+                <div class="mb-3">
+                    <label for="karnaugh-output-select" class="form-label small fw-bold">Output to display</label>
+                    <select id="karnaugh-output-select" class="form-select" value="@selectedKarnaughOutputId" @onchange="SelectKarnaughOutput">
+                        @foreach (var output in karnaughMaps)
+                        {
+                            <option value="@output.OutputId">@output.OutputLabel</option>
+                        }
+                    </select>
+                </div>
+
+                @if (SelectedKarnaughMap is { } map)
+                {
+                    var displayedGroups = showPosMap ? map.PosGroups : map.Groups;
+                    <div class="karnaugh-map-scroll" role="region" aria-label="Karnaugh map for output @map.OutputLabel" tabindex="0">
+                        <table class="karnaugh-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="karnaugh-axis">@map.RowVariableLabel \ @map.ColumnVariableLabel</th>
+                                    @foreach (var label in map.ColumnLabels)
+                                    {
+                                        <th scope="col">@label</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (int row = 0; row < map.Cells.Length; row++)
+                                {
+                                    <tr>
+                                        <th scope="row">@map.RowLabels[row]</th>
+                                        @for (int column = 0; column < map.Cells[row].Length; column++)
+                                        {
+                                            var cell = map.Cells[row][column];
+                                            var groupNumbers = showPosMap ? cell.PosGroupNumbers : cell.GroupNumbers;
+                                            <td style="@GetKarnaughCellStyle(cell, showPosMap)" aria-label="Minterm @cell.Minterm, value @(cell.Value ? 1 : 0)">
+                                                <strong>@(cell.Value ? "1" : "0")</strong>
+                                                @if (groupNumbers.Length > 0)
+                                                {
+                                                    <small>@string.Join("/", groupNumbers)</small>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mb-2" role="group" aria-label="Karnaugh map form">
+                        <span class="small fw-bold me-1">Map form</span>
+                        <button type="button" class="btn btn-sm @(showPosMap ? "btn-outline-primary" : "btn-primary")" aria-pressed="@(!showPosMap)" @onclick="() => SetKarnaughMapForm(false)">SOP (group 1s)</button>
+                        <button type="button" class="btn btn-sm @(showPosMap ? "btn-primary" : "btn-outline-primary")" aria-pressed="@showPosMap" @onclick="() => SetKarnaughMapForm(true)">POS (group 0s)</button>
+                    </div>
+
+                    <div class="karnaugh-groups mt-3">
+                        @if (displayedGroups.Count == 0)
+                        {
+                            <span class="karnaugh-group-note">@(showPosMap ? "No output-zero cells; this output is always 1." : "No output-one cells; this output is always 0.")</span>
+                        }
+                        @foreach (var group in displayedGroups)
+                        {
+                            <div class="karnaugh-group" style="border-left-color:@GetKarnaughGroupColor(group.Number)">
+                                <span class="karnaugh-group-number" style="background:@GetKarnaughGroupColor(group.Number)">@group.Number</span>
+                                <span>@group.Expression</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="alert alert-success py-2 mt-3 mb-3">
+                        <strong>K-map @(showPosMap ? "POS" : "SOP"): @map.OutputLabel = @(showPosMap ? map.PosExpression : map.Expression)</strong>
+                    </div>
+                }
+
+                <button type="button" class="btn btn-outline-primary" @onclick="CreateSimplifiedPreview" disabled="@isSimplifying">
+                    @if (isSimplifying)
+                    {
+                        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                    }
+                    Compare circuit implementations
+                </button>
+
+                @if (simplificationPreview is not null)
+                {
+                    <section class="karnaugh-preview mt-3" aria-label="Simplified circuit preview">
+                        <h3 class="h6">@(simplificationPreview.IsImproved ? "Lower-count candidate found" : "Original circuit retained")</h3>
+                        <p class="small text-muted mb-1">Logic components: @simplificationPreview.OriginalGateCount → @simplificationPreview.SimplifiedGateCount</p>
+                        <p class="small text-muted">Implementation selected: <strong>@simplificationPreview.Strategy</strong></p>
+                        <p class="small text-muted mb-2">The equations below show the selected K-map form. The circuit can use an equivalent factored, primitive-gate, parity, or other POS/SOP structure; it is checked against every input row.</p>
+                        <ul class="karnaugh-expression-list">
+                            @foreach (var output in simplificationPreview.Outputs)
+                            {
+                                <li><strong>@output.OutputLabel</strong> = @(showPosMap ? output.PosExpression : output.Expression)</li>
+                            }
+                        </ul>
+                        @if (simplificationPreview.IsImproved)
+                        {
+                            <p class="small text-success mb-2">This candidate uses fewer logic components. You can restore the original after applying it.</p>
+                        }
+                        else
+                        {
+                            <p class="small text-warning-emphasis mb-2">No checked candidate uses fewer logic components, so the original circuit will stay on the board.</p>
+                        }
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary" @onclick="DownloadSimplifiedCircuitAsync" disabled="@(!simplificationPreview.IsImproved)">Download simplified copy</button>
+                            <button type="button" class="btn btn-primary" @onclick="ApplySimplifiedCircuit" disabled="@(!simplificationPreview.IsImproved)">Apply to board</button>
+                        </div>
+                    </section>
+                }
+            }
+
+            @if (!string.IsNullOrWhiteSpace(originalCircuitBackup))
+            {
+                <div class="alert alert-info mt-3 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <span>The original circuit is kept in this page while the simplified version is applied.</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" @onclick="RestoreOriginalCircuit">Restore original</button>
+                </div>
+            }
+        </div>
+
+        <footer class="modal-footer">
+            <span class="dialog-footer-note">Gate counts exclude switches and lamps. Equal or larger candidates are not applied automatically.</span>
             <button type="button" class="btn btn-outline-secondary" data-dialog-close>Back to circuit</button>
         </footer>
     </div>
@@ -334,12 +489,29 @@
     private readonly VerilogTranslator translator = new();
     private List<TruthTableRow> rows = new();
     private readonly TruthTableGenerator generator = new();
+    private readonly KarnaughMapAnalyzer karnaughAnalyzer = new();
+    private List<KarnaughMapResult> karnaughMaps = new();
+    private string selectedKarnaughOutputId = string.Empty;
+    private bool showPosMap;
+    private string karnaughError = string.Empty;
+    private CircuitSimplificationResult? simplificationPreview;
+    private string originalCircuitBackup = string.Empty;
+    private bool applyingSimplifiedCircuit;
+    private bool isSimplifying;
     private bool resultsDirty = true;
     private string errorMessage = string.Empty;
     private string moduleName = "demo";
     private bool useSystemVerilog = true;
     private string verilogText = string.Empty;
     private string verilogErrorMessage = string.Empty;
+
+    private KarnaughMapResult? SelectedKarnaughMap => karnaughMaps.FirstOrDefault(
+        map => string.Equals(map.OutputId, selectedKarnaughOutputId, StringComparison.Ordinal));
+
+    private static readonly string[] karnaughGroupColors =
+    {
+        "#dcecff", "#ffe6d1", "#def2df", "#f1e3ff", "#fff0b8", "#d9f4f2"
+    };
 
     private string GetImportErrorSummary()
     {
@@ -360,6 +532,13 @@
     public void GenerateAnalysis()
     {
         resultsDirty = true;
+        if (!applyingSimplifiedCircuit)
+            originalCircuitBackup = string.Empty;
+        karnaughMaps.Clear();
+        selectedKarnaughOutputId = string.Empty;
+        showPosMap = false;
+        simplificationPreview = null;
+        karnaughError = string.Empty;
         InvalidateVerilog();
         StateHasChanged();
     }
@@ -378,6 +557,129 @@
             resultsDirty = true;
             rows.Clear();
         }
+    }
+
+    private void GenerateKarnaughMaps()
+    {
+        karnaughError = string.Empty;
+        simplificationPreview = null;
+        try
+        {
+            karnaughMaps = karnaughAnalyzer.AnalyzeAllOutputs(Manager).ToList();
+            if (!karnaughMaps.Any(map => map.OutputId == selectedKarnaughOutputId))
+                selectedKarnaughOutputId = karnaughMaps[0].OutputId;
+        }
+        catch (Exception ex)
+        {
+            karnaughMaps.Clear();
+            selectedKarnaughOutputId = string.Empty;
+            karnaughError = ex.Message;
+        }
+    }
+
+    private void SelectKarnaughOutput(ChangeEventArgs args)
+    {
+        selectedKarnaughOutputId = args.Value?.ToString() ?? string.Empty;
+        simplificationPreview = null;
+        karnaughError = string.Empty;
+    }
+
+    private void SetKarnaughMapForm(bool usePos)
+    {
+        showPosMap = usePos;
+    }
+
+    private void CreateSimplifiedPreview()
+    {
+        if (isSimplifying)
+            return;
+
+        isSimplifying = true;
+        karnaughError = string.Empty;
+        simplificationPreview = null;
+        try
+        {
+            simplificationPreview = karnaughAnalyzer.CreateSimplifiedCircuit(Manager);
+        }
+        catch (Exception ex)
+        {
+            karnaughError = ex.Message;
+        }
+        finally
+        {
+            isSimplifying = false;
+        }
+    }
+
+    private async Task ApplySimplifiedCircuit()
+    {
+        if (simplificationPreview is null || !simplificationPreview.IsImproved)
+            return;
+
+        if (string.IsNullOrWhiteSpace(originalCircuitBackup))
+            originalCircuitBackup = CircuitSerializer.ToJson(Manager);
+
+        Manager.ReplaceWith(simplificationPreview.Circuit);
+        simplificationPreview = null;
+        applyingSimplifiedCircuit = true;
+        try
+        {
+            await OnCircuitChanged.InvokeAsync();
+        }
+        finally
+        {
+            applyingSimplifiedCircuit = false;
+        }
+    }
+
+    private async Task RestoreOriginalCircuit()
+    {
+        if (string.IsNullOrWhiteSpace(originalCircuitBackup))
+            return;
+
+        Manager.ReplaceWith(CircuitSerializer.FromJsonToManager(originalCircuitBackup));
+        originalCircuitBackup = string.Empty;
+        simplificationPreview = null;
+        await OnCircuitChanged.InvokeAsync();
+    }
+
+    private async Task DownloadSimplifiedCircuitAsync()
+    {
+        if (simplificationPreview is null)
+            return;
+
+        await JS.InvokeVoidAsync(
+            "downloadTextFile",
+            "simplified-circuit.json",
+            CircuitSerializer.ToJson(simplificationPreview.Circuit));
+    }
+
+    private static string GetKarnaughCellStyle(KarnaughMapCell cell, bool usePosGroups)
+    {
+        var groupNumbers = usePosGroups ? cell.PosGroupNumbers : cell.GroupNumbers;
+        if (groupNumbers.Length == 0)
+            return cell.Value ? "background:#f4f7f5" : string.Empty;
+
+        var colors = groupNumbers.Select(GetKarnaughGroupColor).ToArray();
+        if (colors.Length == 1)
+            return $"background:{colors[0]};outline:2px solid {colors[0]};outline-offset:-2px";
+
+        string colorStops = string.Join(", ", colors.Select((color, index) =>
+        {
+            int start = index * 100 / colors.Length;
+            int end = (index + 1) * 100 / colors.Length;
+            return $"{color} {start}% {end}%";
+        }));
+
+        return $"background:linear-gradient(135deg,{colorStops});outline:2px solid {colors[0]};outline-offset:-2px";
+    }
+
+    private static string GetKarnaughGroupColor(int groupNumber)
+    {
+        int colorIndex = (int)(((long)groupNumber - 1) % karnaughGroupColors.Length);
+        if (colorIndex < 0)
+            colorIndex += karnaughGroupColors.Length;
+        return karnaughGroupColors[colorIndex];
     }
 
     private void InvalidateVerilog()

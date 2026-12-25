@@ -327,6 +327,7 @@ namespace LogicCore.Analysis
                 case "$_OR_": return new ORGate();
                 case "$_NOT_": return new NotGate();
                 case "$_XOR_": return new XORGate();
+                case "$_XNOR_": return new XNORGate();
                 case "$_NAND_": return new NANDGate();
                 case "$_NOR_": return new NOR();
                 default:

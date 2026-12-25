@@ -115,6 +115,9 @@ namespace LogicCore.Serialization
                     "NAND" => new NANDGate(),
                     "NOR" => new NOR(),
                     "XOR" => new XORGate(),
+                    "XNOR" => new XNORGate(),
+                    "CONST1" => new ConstantGate(true),
+                    "CONST0" => new ConstantGate(false),
                     "SWITCH" => new Switch(),
                     "LAMP" => new Lamp(),
                     _ => throw new JsonException(

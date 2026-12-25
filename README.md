@@ -6,9 +6,10 @@ The application uses the team's original `LogicCore` engine. The final integrati
 
 ## What it does
 
-- Draw and edit AND, OR, NOT, NAND, NOR and XOR circuits with switches and lamps.
+- Draw and edit AND, OR, NOT, NAND, NOR, XOR and XNOR circuits with switches and lamps.
 - Reject invalid connections, duplicate input drivers and combinational cycles.
 - Generate a truth table for up to eight switches, then restore their previous states.
+- Generate 1–4 input Karnaugh maps with a switchable SOP/POS view, then compare minimum SOP, factored, primitive-gate/parity, and POS circuit candidates, including mixed per-output strategies for up to six outputs. Gate counts exclude switches and lamps; equivalent candidates are checked before use, and the original circuit is retained when none is smaller.
 - Import and download circuit JSON.
 - Export `.v` or `.sv` files and import HDL through Yosys with `read_slang`.
 - Save, load, update and delete circuits in a database.
@@ -18,7 +19,7 @@ The application uses the team's original `LogicCore` engine. The final integrati
 - Collapse or resize side panels on desktop, and use sliding panels on a phone.
 - Navigate with horizontal and vertical sliders and touch controls. Wires use separate orthogonal routes with visible crossover clearance.
 
-The HDL adapter accepts single-bit combinational cells `$_AND_`, `$_OR_`, `$_NOT_`, `$_NAND_`, `$_NOR_` and `$_XOR_`. Flip-flops, memories, buses and constant-bit connections are outside this version. An unsupported import leaves the current circuit intact. The existing Step controls expose signal transfer and gate evaluation; they are not a clocked sequential simulator.
+The HDL adapter accepts single-bit combinational cells `$_AND_`, `$_OR_`, `$_NOT_`, `$_NAND_`, `$_NOR_`, `$_XOR_` and `$_XNOR_`. Flip-flops, memories, buses and constant-bit import connections are outside this version. An unsupported import leaves the current circuit intact. The existing Step controls expose signal transfer and gate evaluation; they are not a clocked sequential simulator.
 
 ## Run locally on Windows
 
@@ -66,7 +67,7 @@ Community publications are public snapshots. Editing an opened copy does not cha
 
 | Folder | Responsibility |
 | --- | --- |
-| `LogicCore` | Gates, wires, validation, simulation, serialization, truth tables and HDL adapters |
+| `LogicCore` | Gates, wires, validation, simulation, serialization, truth tables, Karnaugh maps and HDL adapters |
 | `BlazorApp1` | Canvas, component controls, analysis and community interface |
 | `CircuitApi` | Saved circuits, browser sessions, public sharing, database and Yosys process |
 | `examples` | Full adder and other circuit samples |
